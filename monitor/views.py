@@ -11,7 +11,7 @@ class HostListCreateView(generics.ListCreateAPIView):
     serializer_class = HostSerializer
 
 
-class HostDetailView(generics.RetrieveDestroyAPIView):
+class HostDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Host.objects.all()
     serializer_class = HostDetailSerializer
 
