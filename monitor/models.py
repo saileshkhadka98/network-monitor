@@ -13,6 +13,7 @@ class Host(models.Model):
     check_type = models.CharField(max_length=10, choices=CHECK_TYPE_CHOICES, default='PING')
     url = models.URLField(max_length=255, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    is_alerting = models.BooleanField(default=False)  # True once alert sent for current outage — prevents spam
 
     def clean(self):
         if self.check_type == 'PING' and not self.ip_address:

@@ -1,9 +1,10 @@
 from rest_framework import generics, status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
-from .models import Host, PingLog
+from .models import Host
 from .serializers import HostSerializer, HostDetailSerializer
 from .ping_utils import run_check
+from .alerts import record_check_and_alert
 
 
 class HostListCreateView(generics.ListCreateAPIView):
@@ -24,12 +25,7 @@ def check_now(request, pk):
         return Response({'error': 'Host not found'}, status=status.HTTP_404_NOT_FOUND)
 
     is_up, response_time, status_code = run_check(host)
-    log = PingLog.objects.create(
-        host=host,
-        is_up=is_up,
-        response_time_ms=response_time,
-        status_code=status_code
-    )
+    log = record_check_and_alert(host, is_up, response_time, status_code)
 
     return Response({
         'host': host.name,
@@ -46,12 +42,7 @@ def check_all(request):
     results = []
     for host in Host.objects.all():
         is_up, response_time, status_code = run_check(host)
-        PingLog.objects.create(
-            host=host,
-            is_up=is_up,
-            response_time_ms=response_time,
-            status_code=status_code
-        )
+        record_check_and_alert(host, is_up, response_time, status_code)
         results.append({
             'host': host.name,
             'check_type': host.check_type,
