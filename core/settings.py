@@ -9,6 +9,11 @@ https://docs.djangoproject.com/en/6.0/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from pathlib import Path
 
@@ -122,3 +127,14 @@ STATIC_URL = 'static/'
 
 
 APSCHEDULER_DELETE_JOB_ON_STOP = True
+
+
+# Email configuration (Phase 4 - Alerting)
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+ALERT_RECIPIENT_EMAIL = os.environ.get('ALERT_RECIPIENT_EMAIL')
