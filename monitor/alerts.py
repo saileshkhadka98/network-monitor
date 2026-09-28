@@ -1,68 +1,67 @@
 import logging
 from django.core.mail import send_mail
 from django.conf import settings
-from .models import HostCheckLog
-
+from .models import HostCheckLog, Alert
 
 logger = logging.getLogger(__name__)
 
-FAILURE_THRESHOLD = 3  # number of consecutive failures before alerting
+FAILURE_THRESHOLD = 3  # consecutive failures before alerting
 
 
 def record_check_and_alert(host, is_up, response_time, status_code):
     """
     Saves a HostCheckLog entry and handles alert logic:
-    - Sends an email once a host has failed FAILURE_THRESHOLD checks in a row.
-    - Sends a recovery email once a previously-alerting host comes back up.
-    - Never sends duplicate alerts while a host remains down.
+    - Alerts once after FAILURE_THRESHOLD consecutive failures.
+    - Sends a recovery notice when an alerting host comes back up.
+    - Never duplicates alerts while a host stays down.
     """
     log = HostCheckLog.objects.create(
         host=host,
         is_up=is_up,
         response_time_ms=response_time,
-        status_code=status_code
+        status_code=status_code,
     )
 
     if is_up:
         if host.is_alerting:
-            _send_recovery_email(host)
+            _notify(host, Alert.RECOVERED)
             host.is_alerting = False
             host.save(update_fields=['is_alerting'])
     else:
         if not host.is_alerting:
-            recent_logs = host.logs.all()[:FAILURE_THRESHOLD]
+            recent_logs = list(host.logs.all()[:FAILURE_THRESHOLD])
             if len(recent_logs) == FAILURE_THRESHOLD and all(not l.is_up for l in recent_logs):
-                _send_down_alert(host)
+                _notify(host, Alert.DOWN)
                 host.is_alerting = True
                 host.save(update_fields=['is_alerting'])
 
     return log
 
 
-def _send_down_alert(host):
+def _notify(host, alert_type):
     target = host.ip_address if host.check_type == 'PING' else host.url
-    subject = f"[ALERT] {host.name} is DOWN"
-    message = (
-        f"Host: {host.name}\n"
-        f"Target: {target}\n"
-        f"Check type: {host.check_type}\n\n"
-        f"This host has failed {FAILURE_THRESHOLD} consecutive checks and is considered DOWN.\n"
-        f"Please investigate."
-    )
-    _send_email(subject, message)
-    logger.warning(f"ALERT sent: {host.name} is DOWN")
 
+    if alert_type == Alert.DOWN:
+        subject = f"[ALERT] {host.name} is DOWN"
+        message = (
+            f"Host: {host.name}\n"
+            f"Target: {target}\n"
+            f"Check type: {host.check_type}\n\n"
+            f"This host has failed {FAILURE_THRESHOLD} consecutive checks and is considered DOWN.\n"
+            f"Please investigate."
+        )
+    else:
+        subject = f"[RECOVERED] {host.name} is back UP"
+        message = (
+            f"Host: {host.name}\n"
+            f"Target: {target}\n\n"
+            f"This host has recovered and is now responding normally."
+        )
 
-def _send_recovery_email(host):
-    target = host.ip_address if host.check_type == 'PING' else host.url
-    subject = f"[RECOVERED] {host.name} is back UP"
-    message = (
-        f"Host: {host.name}\n"
-        f"Target: {target}\n\n"
-        f"This host has recovered and is now responding normally."
-    )
+    # Record the alert first, so it is kept even if the email fails
+    Alert.objects.create(host=host, alert_type=alert_type, message=message)
+    logger.warning(f"{alert_type} alert recorded for {host.name}")
     _send_email(subject, message)
-    logger.info(f"Recovery notice sent: {host.name} is back UP")
 
 
 def _send_email(subject, message):

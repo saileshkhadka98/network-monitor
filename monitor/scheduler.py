@@ -16,7 +16,7 @@ def check_all_hosts_job():
 
     close_old_connections()
 
-    hosts = Host.objects.all()
+    hosts = Host.objects.filter(is_active=True)
     for host in hosts:
         is_up, response_time, status_code = run_check(host)
         record_check_and_alert(host, is_up, response_time, status_code)
