@@ -1,7 +1,8 @@
 import logging
 from django.core.mail import send_mail
 from django.conf import settings
-from .models import PingLog
+from .models import HostCheckLog
+
 
 logger = logging.getLogger(__name__)
 
@@ -10,12 +11,12 @@ FAILURE_THRESHOLD = 3  # number of consecutive failures before alerting
 
 def record_check_and_alert(host, is_up, response_time, status_code):
     """
-    Saves a PingLog entry and handles alert logic:
+    Saves a HostCheckLog entry and handles alert logic:
     - Sends an email once a host has failed FAILURE_THRESHOLD checks in a row.
     - Sends a recovery email once a previously-alerting host comes back up.
     - Never sends duplicate alerts while a host remains down.
     """
-    log = PingLog.objects.create(
+    log = HostCheckLog.objects.create(
         host=host,
         is_up=is_up,
         response_time_ms=response_time,

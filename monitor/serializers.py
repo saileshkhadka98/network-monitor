@@ -1,10 +1,10 @@
 from rest_framework import serializers
-from .models import Host, PingLog
+from .models import Host, HostCheckLog
 
 
-class PingLogSerializer(serializers.ModelSerializer):
+class HostCheckLogSerializer(serializers.ModelSerializer):
     class Meta:
-        model = PingLog
+        model = HostCheckLog
         fields = ['id', 'is_up', 'response_time_ms', 'status_code', 'checked_at']
 
 
@@ -28,7 +28,7 @@ class HostSerializer(serializers.ModelSerializer):
 
 
 class HostDetailSerializer(serializers.ModelSerializer):
-    logs = PingLogSerializer(many=True, read_only=True)
+    logs = HostCheckLogSerializer(many=True, read_only=True)
     uptime_percentage = serializers.SerializerMethodField()
 
     class Meta:

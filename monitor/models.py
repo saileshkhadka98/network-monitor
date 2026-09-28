@@ -26,7 +26,7 @@ class Host(models.Model):
         return f"{self.name} ({target})"
 
 
-class PingLog(models.Model):
+class HostCheckLog(models.Model):
     host = models.ForeignKey(Host, related_name='logs', on_delete=models.CASCADE)
     is_up = models.BooleanField()
     response_time_ms = models.FloatField(null=True, blank=True)

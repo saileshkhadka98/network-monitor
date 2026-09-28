@@ -16,3 +16,4 @@ def check_http(url, timeout=5):
 
     except requests.exceptions.RequestException:
         return False, None, None
+        
