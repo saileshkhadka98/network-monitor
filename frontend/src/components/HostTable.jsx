@@ -21,7 +21,7 @@ const FILTERS = [
   { key: 'PAUSED', label: 'Paused' },
 ]
 
-export default function HostTable({ hosts, onCheck, checkingId, busy }) {
+export default function HostTable({ hosts, onCheck, onDetails, checkingId, busy }) {
   const [filter, setFilter] = useState('ALL')
   const [query, setQuery] = useState('')
 
@@ -79,7 +79,7 @@ export default function HostTable({ hosts, onCheck, checkingId, busy }) {
 
       {rows.length === 0 ? (
         <p className="px-4 py-8 text-sm text-slate-400">
-          No hosts yet. Add hosts at /api/hosts/ (host management comes in the next step).
+          No hosts yet. Click "Add host" to start monitoring.
         </p>
       ) : visible.length === 0 ? (
         <p className="px-4 py-8 text-sm text-slate-400">No hosts match your filter.</p>
@@ -122,7 +122,13 @@ export default function HostTable({ hosts, onCheck, checkingId, busy }) {
                         : '—'}
                     </td>
                     <td className="px-4 py-3 text-slate-500">{timeAgo(h.last_checked)}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <button
+                        onClick={() => onDetails(h.id)}
+                        className="mr-2 rounded-md px-2.5 py-1 text-xs font-medium text-sky-700 hover:bg-sky-50"
+                      >
+                        Details
+                      </button>
                       <button
                         onClick={() => onCheck(h.id)}
                         disabled={busy}

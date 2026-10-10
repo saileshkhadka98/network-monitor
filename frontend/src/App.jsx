@@ -3,6 +3,8 @@ import { checkAllHosts, checkHost, getAlerts, getHosts, getSummary } from './api
 import SummaryCards from './components/SummaryCards'
 import HostTable from './components/HostTable'
 import AlertList from './components/AlertList'
+import HostForm from './components/HostForm'
+import HostDetail from './components/HostDetail'
 
 const REFRESH_MS = 30000
 
@@ -38,6 +40,8 @@ export default function App() {
   const [lastUpdated, setLastUpdated] = useState(null)
   const [checkingId, setCheckingId] = useState(null)
   const [checkingAll, setCheckingAll] = useState(false)
+  const [formHost, setFormHost] = useState(undefined) // undefined = closed, null = new host, object = edit
+  const [detailId, setDetailId] = useState(null)
 
   const load = useCallback(async () => {
     try {
@@ -116,6 +120,12 @@ export default function App() {
           </div>
           <div className="flex gap-2">
             <button
+              onClick={() => setFormHost(null)}
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              + Add host
+            </button>
+            <button
               onClick={() => load()}
               className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
@@ -144,6 +154,7 @@ export default function App() {
             <HostTable
               hosts={hosts}
               onCheck={handleCheck}
+              onDetails={setDetailId}
               checkingId={checkingId}
               busy={checkingAll || checkingId !== null}
             />
@@ -154,6 +165,32 @@ export default function App() {
           </div>
         </div>
       </main>
+
+      {formHost !== undefined && (
+        <HostForm
+          host={formHost}
+          onClose={() => setFormHost(undefined)}
+          onSaved={() => {
+            setFormHost(undefined)
+            load()
+          }}
+        />
+      )}
+
+      {detailId !== null && (
+        <HostDetail
+          hostId={detailId}
+          onClose={() => setDetailId(null)}
+          onEdit={(h) => {
+            setDetailId(null)
+            setFormHost(h)
+          }}
+          onDeleted={() => {
+            setDetailId(null)
+            load()
+          }}
+        />
+      )}
     </div>
   )
 }
